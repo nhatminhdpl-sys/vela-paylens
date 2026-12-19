@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vela PayLens — Offline EMVCo QR, ISO 8583, ISO 20022 &amp; HMAC Payment Inspector</title>
+  <meta name="description" content="100% offline-first developer workbench for payment engineers: offline ISO 8583 parser with PCI-safe PAN masking, EMVCo QR VietQR decoder &amp; CRC-16 builder, ISO 20022 XML viewer (pain.001 / pacs.008), and offline webhook HMAC verifier (Stripe &amp; Polar). Zero telemetry, 0 bytes sent.">
+  <meta name="keywords" content="offline ISO 8583 parser, EMVCo QR VietQR decoder, ISO 20022 XML viewer, offline webhook HMAC verifier, PCI-safe PAN masking, NAPAS QR CRC16, Stripe webhook verifier, Polar Standard Webhooks">
+  <meta name="theme-color" content="#0f172a">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Vela PayLens — Offline EMVCo QR, ISO 8583, ISO 20022 &amp; HMAC Payment Inspector">
+  <meta property="og:description" content="Inspect EMVCo QR / VietQR, ISO 8583, ISO 20022 XML, and Webhook HMAC signatures 100% locally in your browser with automatic PCI-safe PAN masking. Zero bytes sent.">
+  <meta property="og:url" content="https://nhatminhdpl-sys.github.io/vela-paylens/">
+  <meta property="og:site_name" content="Vela PayLens">
+
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Vela PayLens",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Web, Linux, macOS, Windows (Offline PWA)",
+    "softwareVersion": "1.0.0",
+    "description": "Offline-first developer workbench for payment engineering: offline ISO 8583 parser, EMVCo QR VietQR decoder and CRC-16 builder, ISO 20022 XML viewer, and offline webhook HMAC verifier with PCI-safe PAN masking.",
+    "keywords": "offline ISO 8583 parser, EMVCo QR VietQR decoder, ISO 20022 XML viewer, offline webhook HMAC verifier",
+    "author": {
+      "@type": "Organization",
+      "name": "Vela Micro-Studio",
+      "email": "nhatminh.dpl@gmail.com"
+    },
+    "offers": [
+      {
+        "@type": "Offer",
+        "name": "Free Workbench",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      {
+        "@type": "Offer",
+        "name": "Vela PayLens Pro (Monthly)",
+        "price": "5.00",
+        "priceCurrency": "USD"
+      },
+      {
+        "@type": "Offer",
+        "name": "Vela PayLens Pro (Lifetime)",
+        "price": "29.00",
+        "priceCurrency": "USD"
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./index.html">
+        <img src="./icon.svg" alt="" width="30" height="30" class="brand-icon">
+        <span class="brand-text">
+          <strong>Vela PayLens</strong>
+          <span class="brand-sub">by Vela Micro-Studio</span>
+        </span>
+      </a>
+
+      <div class="topbar-actions">
+        <span class="trust-pill" id="offline-trust-pill" title="All parsing, masking, diffing, and HMAC verification run 100% locally in your browser">
+          <span class="trust-dot" aria-hidden="true"></span>
+          100% Offline &middot; 0 Bytes Sent
+        </span>
+
+        <label class="toggle-label" title="Automatically mask PAN (DE 2), Track 2 (DE 35), Track 1 (DE 45), PIN (DE 52), and Luhn-valid card numbers">
+          <input type="checkbox" id="pci-mask-toggle" checked>
+          <span>PCI-Safe PAN Masking</span>
+        </label>
+
+        <span class="badge badge-free" id="license-status-badge">Free</span>
+
+        <button type="button" class="btn btn-pro btn-sm" id="open-license-modal-btn">
+          Pro / License
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="pci-banner" role="note">
+      <div>
+        <strong>PCI-Conscious Notice:</strong> All inspection runs 100% locally in browser memory with
+        <strong>PCI-Safe PAN Masking ON by default</strong>. Please use masked or synthetic test payloads whenever possible.
+      </div>
+      <a href="./privacy.html">Zero-Telemetry Privacy Policy</a>
+    </div>
+
+    <nav class="tabs-nav" role="tablist" aria-label="Payment Inspector Tools">
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-emvco" aria-controls="panel-emvco" aria-selected="true" data-tab="emvco">
+        EMVCo QR / VietQR
+        <span class="tab-pill tab-pill-free">Free + Pro</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-iso8583" aria-controls="panel-iso8583" aria-selected="false" data-tab="iso8583">
+        ISO 8583
+        <span class="tab-pill tab-pill-free">Free</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-iso20022" aria-controls="panel-iso20022" aria-selected="false" data-tab="iso20022">
+        ISO 20022 XML
+        <span class="tab-pill tab-pill-free">Free</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-hmac" aria-controls="panel-hmac" aria-selected="false" data-tab="hmac">
+        Webhook HMAC
+        <span class="tab-pill tab-pill-free">Free</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-diff" aria-controls="panel-diff" aria-selected="false" data-tab="diff">
+        Message Diff
+        <span class="tab-pill tab-pill-pro">Pro</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-batch" aria-controls="panel-batch" aria-selected="false" data-tab="batch">
+        Batch Log Parser
+        <span class="tab-pill tab-pill-pro">Pro</span>
+      </button>
+    </nav>
+
+    <!-- TAB 1: EMVCo QR / VietQR -->
+    <section class="tab-panel active" id="panel-emvco" role="tabpanel" aria-labelledby="tab-btn-emvco">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h1 class="card-title">EMVCo QR / VietQR Decoder &amp; CRC-16 Inspector</h1>
+            <p class="card-subtitle">Recursive TLV decoder for VietQR / NAPAS, PromptPay, Pix, PayNow, QRIS, and standard EMVCo MPM payloads.</p>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary btn-sm" id="emvco-sample-vietqr">Load Sample VietQR</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="emvco-sample-emvco">Load Sample EMVCo</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="emvco-clear">Clear</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="emvco-input">Raw EMVCo MPM QR String</label>
+          <textarea id="emvco-input" rows="3" placeholder="00020101021238540010A00000072701240006970436011001234567890208QRIBFTTA530370454061500005802VN...6304XXXX"></textarea>
+        </div>
+
+        <div id="emvco-crc-bar" class="btn-row" style="margin-bottom: 14px;"></div>
+        <div id="emvco-warnings"></div>
+        <div id="emvco-summary" class="summary-grid"></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Tag</th>
+                <th>Len</th>
+                <th>Field Name</th>
+                <th>Value</th>
+              </tr>
+            </thead>
+            <tbody id="emvco-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Pro EMVCo Builder -->
+      <div class="card" id="emvco-pro-builder-card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Pro EMVCo QR Builder, CRC-16 Auto-Fix &amp; SVG/PNG Renderer</h2>
+            <p class="card-subtitle">Edit any leaf TLV tag value below, recalculate nested lengths + Tag 63 CRC-16/CCITT-FALSE, and render a scannable offline QR code.</p>
+          </div>
+          <span class="badge badge-pro">Pro Feature</span>
+        </div>
+
+        <div id="emvco-pro-lock" class="pro-lock-banner">
+          <div>
+            <h3>Unlock Pro QR Builder &amp; Scannable SVG/PNG Export</h3>
+            <p>Edit any TLV field inline, auto-fix Tag 63 CRC-16, copy rebuilt strings, and export scannable SVG or PNG QR codes 100% offline.</p>
+          </div>
+          <button type="button" class="btn btn-pro btn-sm" data-open-license>Upgrade to Pro ($5/mo or $19 launch)</button>
+        </div>
+
+        <div id="emvco-pro-workspace" class="hidden">
+          <div class="qr-builder-layout">
+            <div>
+              <div class="table-wrap" style="margin-bottom: 12px;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Path</th>
+                      <th>Field</th>
+                      <th>Editable Value</th>
+                    </tr>
+                  </thead>
+                  <tbody id="emvco-edit-tbody"></tbody>
+                </table>
+              </div>
+
+              <div class="btn-row" style="margin-bottom: 12px;">
+                <button type="button" class="btn btn-emerald" id="emvco-rebuild-btn">Rebuild &amp; Fix CRC-16 + Render QR</button>
+                <button type="button" class="btn btn-secondary" id="emvco-copy-rebuilt-btn" disabled>Copy Fixed String</button>
+              </div>
+
+              <div class="field-group" style="margin-bottom: 0;">
+                <label class="field-label" for="emvco-rebuilt-output">Rebuilt EMVCo QR Payload (Valid CRC-16)</label>
+                <textarea id="emvco-rebuilt-output" rows="2" readonly placeholder="Click 'Rebuild & Fix CRC-16 + Render QR' to generate a valid payload..."></textarea>
+              </div>
+              <div id="emvco-builder-feedback" style="margin-top: 8px;"></div>
+            </div>
+
+            <div class="qr-preview-card">
+              <div class="qr-img-frame" id="emvco-qr-preview">
+                <span class="muted" style="font-size: 12px;">QR preview will render here</span>
+              </div>
+              <div id="emvco-qr-meta" class="muted" style="font-size: 12px;">ECC Level M &middot; Pure-JS SVG</div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-secondary btn-sm" id="emvco-download-svg-btn" disabled>Download SVG</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="emvco-download-png-btn" disabled>Download PNG</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ISO 8583 -->
+    <section class="tab-panel" id="panel-iso8583" role="tabpanel" aria-labelledby="tab-btn-iso8583">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">ISO 8583 ASCII / Hex Message Inspector</h2>
+            <p class="card-subtitle">Decodes MTI, Primary &amp; Secondary Hex Bitmaps, and Data Elements (DE 2&ndash;128) with automatic PCI-Safe PAN, Track 2 &amp; PIN masking.</p>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary btn-sm" id="iso8583-sample-0200">Load Sample 0200</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="iso8583-sample-0210">Load Sample 0210</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="iso8583-clear">Clear</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="iso8583-input">Raw ISO 8583 ASCII/Hex Payload</label>
+          <textarea id="iso8583-input" rows="3" placeholder="02007220000020808000164111111111111111000000000000015000..."></textarea>
+        </div>
+
+        <div id="iso8583-warnings"></div>
+        <div id="iso8583-summary" class="summary-grid"></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>DE</th>
+                <th>Field Name</th>
+                <th>Format</th>
+                <th>Len</th>
+                <th>Value</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody id="iso8583-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ISO 20022 XML -->
+    <section class="tab-panel" id="panel-iso20022" role="tabpanel" aria-labelledby="tab-btn-iso20022">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">ISO 20022 XML Financial Message Viewer</h2>
+            <p class="card-subtitle">Inspects <code>pain.001</code>, <code>pacs.008</code>, <code>pacs.002</code>, and <code>camt.053</code> XML documents locally without external parsers.</p>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary btn-sm" id="iso20022-sample-pain001">Load Sample pain.001</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="iso20022-sample-pacs008">Load Sample pacs.008</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="iso20022-clear">Clear</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="iso20022-input">ISO 20022 XML Document</label>
+          <textarea id="iso20022-input" rows="7" placeholder="<?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?><Document xmlns=&quot;urn:iso:std:iso:20022:tech:xsd:pain.001.001.09&quot;>..."></textarea>
+        </div>
+
+        <div id="iso20022-errors"></div>
+        <div id="iso20022-summary" class="summary-grid"></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>EndToEndId / TxId</th>
+                <th>Amount</th>
+                <th>Debtor (Name / IBAN / BIC)</th>
+                <th>Creditor (Name / IBAN / BIC)</th>
+                <th>Remittance</th>
+              </tr>
+            </thead>
+            <tbody id="iso20022-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: Webhook HMAC -->
+    <section class="tab-panel" id="panel-hmac" role="tabpanel" aria-labelledby="tab-btn-hmac">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Offline Webhook HMAC Compute &amp; Constant-Time Verifier</h2>
+            <p class="card-subtitle">Powered by Web Crypto API (<code>crypto.subtle</code>). Secrets never leave your device.</p>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary btn-sm" id="hmac-sample-stripe">Load Sample Stripe Webhook</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="hmac-sample-polar">Load Sample Polar Webhook</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="hmac-clear">Clear</button>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="field-group">
+            <label class="field-label" for="hmac-mode">Verification Mode</label>
+            <select id="hmac-mode">
+              <option value="generic">Generic (Raw Payload)</option>
+              <option value="stripe">Stripe (t=&lt;ts&gt;,v1=&lt;hex&gt;)</option>
+              <option value="polar">Polar / Standard Webhooks (v1,&lt;base64&gt;)</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="hmac-algorithm">Algorithm</label>
+            <select id="hmac-algorithm">
+              <option value="SHA-256">HMAC-SHA256</option>
+              <option value="SHA-512">HMAC-SHA512</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="hmac-encoding">Output Encoding</label>
+            <select id="hmac-encoding">
+              <option value="hex">hex</option>
+              <option value="base64">base64</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2" id="hmac-extra-headers">
+          <div class="field-group">
+            <label class="field-label" for="hmac-timestamp">Timestamp (Optional for Stripe if inside header; required for Polar)</label>
+            <input type="text" id="hmac-timestamp" placeholder="1700000000">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="hmac-webhook-id">Webhook ID (Polar / Standard Webhooks <code>webhook-id</code>)</label>
+            <input type="text" id="hmac-webhook-id" placeholder="msg_20261219_abc">
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="hmac-payload">Raw Request Payload (Exact Body)</label>
+          <textarea id="hmac-payload" rows="4" placeholder='{"id":"evt_123","type":"checkout.session.completed"}'></textarea>
+        </div>
+
+        <div class="grid-2">
+          <div class="field-group">
+            <label class="field-label" for="hmac-secret">Signing Secret</label>
+            <input type="text" id="hmac-secret" placeholder="whsec_...">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="hmac-signature">Signature Header to Verify (Optional)</label>
+            <input type="text" id="hmac-signature" placeholder="t=1700000000,v1=... or sha256=... or v1,...">
+          </div>
+        </div>
+
+        <div class="btn-row" style="margin-bottom: 14px;">
+          <button type="button" class="btn btn-primary" id="hmac-compute-btn">Compute &amp; Verify</button>
+          <button type="button" class="btn btn-secondary" id="hmac-copy-btn" disabled>Copy Computed Digest</button>
+        </div>
+
+        <div id="hmac-result-box"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: Message Diff (Pro) -->
+    <section class="tab-panel" id="panel-diff" role="tabpanel" aria-labelledby="tab-btn-diff">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Side-by-Side Payment Message Diff</h2>
+            <p class="card-subtitle">Compare 2 EMVCo QR payloads or 2 ISO 8583 messages field-by-field with PCI-safe masking.</p>
+          </div>
+          <div class="btn-row">
+            <select id="diff-protocol" aria-label="Diff Protocol" style="width: auto;">
+              <option value="emvco">EMVCo QR / VietQR</option>
+              <option value="iso8583">ISO 8583</option>
+            </select>
+            <button type="button" class="btn btn-secondary btn-sm" id="diff-load-sample">Load Sample Diff</button>
+          </div>
+        </div>
+
+        <div id="diff-pro-lock" class="pro-lock-banner">
+          <div>
+            <h3>Pro Feature: Custom Side-by-Side Message Diff</h3>
+            <p>Preview the interactive sample diff below, or activate Vela PayLens Pro to diff unlimited custom EMVCo QR &amp; ISO 8583 payloads.</p>
+          </div>
+          <button type="button" class="btn btn-pro btn-sm" data-open-license>Unlock Pro ($5/mo or $19 launch)</button>
+        </div>
+
+        <div class="grid-2">
+          <div class="field-group">
+            <label class="field-label" for="diff-input-a">Payload A (Baseline)</label>
+            <textarea id="diff-input-a" rows="4" placeholder="Paste baseline EMVCo QR or ISO 8583 payload..."></textarea>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="diff-input-b">Payload B (Target)</label>
+            <textarea id="diff-input-b" rows="4" placeholder="Paste target EMVCo QR or ISO 8583 payload..."></textarea>
+          </div>
+        </div>
+
+        <div class="btn-row" style="margin-bottom: 14px;">
+          <button type="button" class="btn btn-primary" id="diff-run-btn">Compare Messages</button>
+          <span id="diff-summary-badges" class="btn-row"></span>
+        </div>
+
+        <div id="diff-errors"></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Field / Path</th>
+                <th>Label</th>
+                <th>Status</th>
+                <th>Payload A</th>
+                <th>Payload B</th>
+              </tr>
+            </thead>
+            <tbody id="diff-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: Batch Log Parser (Pro) -->
+    <section class="tab-panel" id="panel-batch" role="tabpanel" aria-labelledby="tab-btn-batch">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Batch Payment Log Parser &amp; PCI-Safe CSV / JSON Exporter</h2>
+            <p class="card-subtitle">Paste multi-line EMVCo QR and/or ISO 8583 logs. Automatically masks PANs and neutralizes spreadsheet formula injection on export.</p>
+          </div>
+          <div class="btn-row">
+            <select id="batch-protocol" aria-label="Batch Protocol" style="width: auto;">
+              <option value="auto">Auto-Detect (EMVCo + ISO 8583)</option>
+              <option value="emvco">EMVCo QR Only</option>
+              <option value="iso8583">ISO 8583 Only</option>
+            </select>
+            <button type="button" class="btn btn-secondary btn-sm" id="batch-load-sample">Load Sample Log</button>
+          </div>
+        </div>
+
+        <div id="batch-pro-lock" class="pro-lock-banner">
+          <div>
+            <h3>Pro Feature: Batch Log Parser &amp; Masked CSV/JSON Export</h3>
+            <p>Parse hundreds of payment log lines locally in milliseconds and export PCI-masked CSV &amp; JSON reports.</p>
+          </div>
+          <button type="button" class="btn btn-pro btn-sm" data-open-license>Unlock Pro ($5/mo or $19 launch)</button>
+        </div>
+
+        <div id="batch-pro-workspace">
+          <div class="field-group">
+            <label class="field-label" for="batch-input">Multi-line Payment Log (1 payload per line)</label>
+            <textarea id="batch-input" rows="6" placeholder="Paste one EMVCo QR or ISO 8583 message per line..."></textarea>
+          </div>
+
+          <div class="btn-row" style="margin-bottom: 14px;">
+            <button type="button" class="btn btn-primary" id="batch-parse-btn">Parse Batch Log</button>
+            <button type="button" class="btn btn-emerald" id="batch-export-csv-btn" disabled>Export Masked CSV</button>
+            <button type="button" class="btn btn-secondary" id="batch-export-json-btn" disabled>Export Masked JSON</button>
+          </div>
+
+          <div id="batch-summary" class="summary-grid"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Line</th>
+                  <th>Protocol</th>
+                  <th>Status</th>
+                  <th>Summary / Error</th>
+                </tr>
+              </thead>
+              <tbody id="batch-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRICING & FAQ SECTION -->
+    <section class="pricing-section" id="pricing">
+      <h2 class="section-heading">Simple, Offline-First Pricing</h2>
+      <p class="section-lead">Core inspectors are free forever. Upgrade to Pro for QR building, side-by-side diffs, and PCI-safe batch log exports. Covered by a 14-day no-questions-asked refund policy.</p>
+
+      <div class="pricing-grid">
+        <div class="pricing-card">
+          <div>
+            <span class="badge badge-free">Free Forever</span>
+            <div class="price-tag">$0 <span>/ forever</span></div>
+            <p class="muted" style="margin: 0;">Everything you need for daily payment debugging.</p>
+            <ul class="feature-list">
+              <li>EMVCo QR / VietQR recursive TLV &amp; CRC-16 check</li>
+              <li>ISO 8583 MTI, Bitmap &amp; DE parser with PAN masking</li>
+              <li>ISO 20022 XML viewer (pain.001, pacs.008, camt.053)</li>
+              <li>Offline Webhook HMAC (Generic, Stripe, Polar)</li>
+              <li>Installable offline PWA &middot; 0 bytes sent</li>
+            </ul>
+          </div>
+          <a class="btn btn-secondary" href="#panel-emvco">Use Free Workbench</a>
+        </div>
+
+        <div class="pricing-card">
+          <div>
+            <span class="badge badge-pro">Pro Monthly</span>
+            <div class="price-tag">$5 <span>/ month</span></div>
+            <p class="muted" style="margin: 0;">Flexible monthly license via Polar.sh. Cancel anytime.</p>
+            <ul class="feature-list">
+              <li>Everything in Free Workbench</li>
+              <li>EMVCo QR Editor + CRC-16 Auto-Fix + SVG/PNG QR</li>
+              <li>Side-by-Side EMVCo &amp; ISO 8583 Message Diff</li>
+              <li>Batch Multi-Line Log Parser + Masked CSV/JSON Export</li>
+              <li>7-day offline grace cache &middot; 14-day refund guarantee</li>
+            </ul>
+          </div>
+          <a class="btn btn-primary" href="https://buy.polar.sh/polar_cl_XRvZwiB8oqYrvJBJat2FyXyU7mSzqPu9flJ341nEThB?utm_source=web_app&utm_medium=vela_paylens&utm_campaign=upgrade" target="_blank" rel="noopener noreferrer">
+            Get Pro Monthly ($5/mo)
+          </a>
+        </div>
+
+        <div class="pricing-card featured">
+          <div>
+            <span class="badge badge-pro">Pro Lifetime &middot; Launch Special</span>
+            <div class="price-tag">$29 <span>one-time</span></div>
+            <div class="promo-callout">Launch Special: $19 with code PAYLENS10 (50 seats)</div>
+            <ul class="feature-list">
+              <li>Pay once, own Vela PayLens Pro v1.x forever</li>
+              <li>EMVCo QR Builder, CRC-16 Fix &amp; SVG/PNG Export</li>
+              <li>Side-by-Side EMVCo &amp; ISO 8583 Message Diff</li>
+              <li>Batch Log Parser + PCI-Masked CSV/JSON Export</li>
+              <li>14-day no-questions-asked refund policy</li>
+            </ul>
+          </div>
+          <a class="btn btn-pro" href="https://buy.polar.sh/polar_cl_9JP3Sgo9kUK2LRojnXDb5uOxtwJEMIMFOBuQz1y9cqo?utm_source=web_app&utm_medium=vela_paylens&utm_campaign=upgrade" target="_blank" rel="noopener noreferrer">
+            Get Lifetime Pro ($19 w/ PAYLENS10)
+          </a>
+        </div>
+      </div>
+
+      <h3 class="section-heading" style="font-size: 17px; margin-bottom: 12px;">Frequently Asked Questions</h3>
+      <div class="faq-grid">
+        <div class="faq-item">
+          <h3>Does Vela PayLens send my payment payloads to a server?</h3>
+          <p>Never. All parsing, PAN masking, CRC-16 calculation, QR SVG rendering, message diffing, batch export, and Web Crypto HMAC verification execute 100% locally inside your browser. Zero bytes of payload data ever leave your machine.</p>
+        </div>
+        <div class="faq-item">
+          <h3>How does Pro license activation work offline?</h3>
+          <p>When you enter your Polar.sh license key, your browser validates only the key against <code>api.polar.sh</code> and caches the active status in <code>localStorage</code>. It revalidates every 7 days when online and stays active in offline grace mode if you are air-gapped or offline.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Can I install Vela PayLens as a desktop app?</h3>
+          <p>Yes. Vela PayLens is an installable Progressive Web App (PWA) with a cache-first Service Worker. Click your browser's Install icon to run it offline as a standalone workbench.</p>
+        </div>
+        <div class="faq-item">
+          <h3>What is the refund policy?</h3>
+          <p>Every Pro purchase includes a 14-day no-questions-asked refund guarantee. Email <a href="mailto:nhatminh.dpl@gmail.com">nhatminh.dpl@gmail.com</a> with your order receipt and we will refund you promptly.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>&copy; 2026 Vela Micro-Studio &middot; Vela PayLens v1.0.0 &middot; Zero Telemetry</span>
+      <nav class="footer-links" aria-label="Footer navigation">
+        <a href="#pricing">Pricing</a>
+        <a href="./privacy.html">Privacy Policy</a>
+        <a href="mailto:nhatminh.dpl@gmail.com">Support: nhatminh.dpl@gmail.com</a>
+      </nav>
+    </div>
+  </footer>
+
+  <!-- Pro / License Modal -->
+  <div class="modal-backdrop hidden" id="license-modal" role="dialog" aria-modal="true" aria-labelledby="license-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="license-modal-title">Vela PayLens Pro &amp; License Activation</h2>
+        <button type="button" class="modal-close" id="close-license-modal-btn" aria-label="Close modal">&times;</button>
+      </div>
+
+      <p class="muted" style="margin-top: 0;">
+        Unlock EMVCo QR Builder + SVG/PNG export, Side-by-Side Message Diff, and Batch Log Parser + PCI-Masked CSV/JSON export.
+      </p>
+
+      <div class="grid-2" style="margin-bottom: 16px;">
+        <a class="btn btn-primary" href="https://buy.polar.sh/polar_cl_XRvZwiB8oqYrvJBJat2FyXyU7mSzqPu9flJ341nEThB?utm_source=web_app&utm_medium=vela_paylens&utm_campaign=upgrade" target="_blank" rel="noopener noreferrer">
+          Monthly Pro &middot; $5/mo
+        </a>
+        <a class="btn btn-pro" href="https://buy.polar.sh/polar_cl_9JP3Sgo9kUK2LRojnXDb5uOxtwJEMIMFOBuQz1y9cqo?utm_source=web_app&utm_medium=vela_paylens&utm_campaign=upgrade" target="_blank" rel="noopener noreferrer">
+          Lifetime Pro &middot; $29 ($19 w/ PAYLENS10)
+        </a>
+      </div>
+
+      <div class="alert alert-info" style="font-size: 12.5px;">
+        Launch Special: Use code <strong>PAYLENS10</strong> at checkout for <strong>$19 Lifetime</strong> (limited to 50 seats). 14-day no-questions-asked refund policy.
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="license-key-input">Already purchased? Paste your Polar.sh License Key</label>
+        <input type="text" id="license-key-input" placeholder="PAYLENS-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false">
+      </div>
+
+      <div class="btn-row" style="margin-bottom: 12px;">
+        <button type="button" class="btn btn-emerald" id="activate-license-btn">Activate License</button>
+        <button type="button" class="btn btn-ghost hidden" id="deactivate-license-btn">Deactivate / Clear Key</button>
+      </div>
+
+      <div id="license-modal-feedback"></div>
+
+      <p class="muted" style="font-size: 12px; margin-bottom: 0;">
+        Only your License Key + org/benefit ID is sent to <code>api.polar.sh</code> for verification.
+        Need help? <a href="mailto:nhatminh.dpl@gmail.com">nhatminh.dpl@gmail.com</a> &middot; <a href="./privacy.html">Privacy Policy</a>
+      </p>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

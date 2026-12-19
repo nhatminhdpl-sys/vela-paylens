@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy — Vela PayLens</title>
+  <meta name="description" content="Zero-telemetry, PCI-conscious Privacy Policy for Vela PayLens. 100% local browser execution with zero payment payloads sent to any server.">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./index.html">
+        <img src="./icon.svg" alt="" width="28" height="28" class="brand-icon">
+        <span class="brand-text">
+          <strong>Vela PayLens</strong>
+          <span class="brand-sub">by Vela Micro-Studio</span>
+        </span>
+      </a>
+      <div class="topbar-actions">
+        <span class="trust-pill" title="Zero payment payloads leave your browser">
+          <span class="trust-dot" aria-hidden="true"></span>
+          100% Offline &middot; 0 Bytes Sent
+        </span>
+        <a class="btn btn-secondary btn-sm" href="./index.html">Back to Workbench</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container legal-page">
+    <article class="card legal-card">
+      <h1>Privacy Policy</h1>
+      <p class="muted">Effective Date: December 19, 2026 &middot; Vela PayLens by Vela Micro-Studio</p>
+
+      <section class="legal-section">
+        <h2>1. Zero Telemetry &amp; 100% Local Browser Execution</h2>
+        <p>
+          Vela PayLens is architected as an offline-first Progressive Web App (PWA). Every EMVCo QR / VietQR payload,
+          ISO 8583 financial message, ISO 20022 XML document, Webhook HMAC payload, secret key, message diff, and batch
+          log you inspect is processed <strong>exclusively inside your browser's local memory</strong>.
+        </p>
+        <ul>
+          <li><strong>0 bytes of payment data</strong> are ever transmitted to Vela Micro-Studio or any third-party server.</li>
+          <li><strong>Zero analytics, zero tracking pixels, zero cookies, zero external CDNs, and zero Google Fonts.</strong></li>
+          <li>Works completely offline once loaded via the built-in Service Worker.</li>
+        </ul>
+      </section>
+
+      <section class="legal-section">
+        <h2>2. PCI-Conscious Handling &amp; PAN Masking</h2>
+        <p>
+          Vela PayLens enables <strong>PCI-Safe PAN Masking</strong> by default for ISO 8583 Data Elements (DE 2 PAN,
+          DE 35 Track 2, DE 45 Track 1, DE 52 PIN), side-by-side message diffs, and batch CSV/JSON exports.
+          Even though Vela PayLens runs 100% locally in your browser, we strongly recommend using masked or synthetic
+          test data whenever possible in accordance with your organization's PCI-DSS security policies.
+        </p>
+      </section>
+
+      <section class="legal-section">
+        <h2>3. Local Storage Usage</h2>
+        <p>
+          Vela PayLens uses your browser's <code>localStorage</code> strictly for caching your optional
+          <strong>Pro License</strong> activation status (under the key <code>vela_paylens_license_v1</code>) so that
+          Pro features continue working offline with a 7-day revalidation window and graceful offline fallback.
+          No parsed payment payloads, webhook secrets, or user logs are ever written to <code>localStorage</code>,
+          <code>IndexedDB</code>, or cookies.
+        </p>
+      </section>
+
+      <section class="legal-section">
+        <h2>4. Optional Pro License Verification (Polar.sh)</h2>
+        <p>
+          If you choose to purchase and activate Vela PayLens Pro, billing and license delivery are handled by
+          <a href="https://polar.sh" target="_blank" rel="noopener noreferrer">Polar.sh</a> (Merchant of Record).
+          When you click <em>Activate License</em> (or during periodic 7-day background revalidation while online),
+          your browser sends a single HTTPS <code>POST</code> request to
+          <code>https://api.polar.sh/v1/customer-portal/license-keys/validate</code> containing <strong>only</strong>:
+        </p>
+        <ul>
+          <li>Your License Key</li>
+          <li>The Vela PayLens Organization ID</li>
+          <li>The Vela PayLens Pro Benefit ID</li>
+        </ul>
+        <p>
+          No payment payloads, browser fingerprints, or workspace data are included in this request.
+          You can deactivate and clear your cached license key from <code>localStorage</code> at any time inside the
+          Pro / License modal.
+        </p>
+      </section>
+
+      <section class="legal-section">
+        <h2>5. 14-Day No-Questions-Asked Refund Policy</h2>
+        <p>
+          All Vela PayLens Pro purchases (Monthly and Lifetime) are covered by a <strong>14-day no-questions-asked
+          refund policy</strong>. If Vela PayLens Pro does not fit your workflow, email us within 14 days of purchase
+          with your order email or receipt and we will issue a full refund promptly.
+        </p>
+      </section>
+
+      <section class="legal-section">
+        <h2>6. Contact &amp; Support</h2>
+        <p>
+          Questions, security disclosures, or refund requests? Contact Vela Micro-Studio directly at
+          <a href="mailto:nhatminh.dpl@gmail.com">nhatminh.dpl@gmail.com</a>.
+        </p>
+      </section>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>&copy; 2026 Vela Micro-Studio &middot; Vela PayLens v1.0.0</span>
+      <nav class="footer-links" aria-label="Footer navigation">
+        <a href="./index.html">Workbench</a>
+        <a href="./privacy.html">Privacy Policy</a>
+        <a href="mailto:nhatminh.dpl@gmail.com">nhatminh.dpl@gmail.com</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>
